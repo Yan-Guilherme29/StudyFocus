@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,8 +18,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.example.studyfocus.data.model.Disciplina
 import com.example.studyfocus.ui.theme.StudyFocusTheme
 
+private val Vermelho = Color(0xFFDC2626)
 private val Indigo = Color(0xFF4F46E5)
 private val IndigoClaro = Color(0xFFEEF2FF)
 private val Fundo = Color(0xFFF8F9FC)
@@ -71,6 +74,11 @@ private val disciplinasFake = listOf(
 
 @Composable
 fun DisciplinasScreen(
+
+    disciplinas: List<Disciplina> = disciplinasFake,
+    carregando: Boolean = false,
+    erro: String? = null,
+    onNovaDisciplinaClick: () -> Unit = {},
     onDisciplinaClick: (String) -> Unit = {},
 ) {
     Scaffold(
@@ -93,7 +101,51 @@ fun DisciplinasScreen(
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
             }
-            items(disciplinasFake, key = { it.id }) { disciplina ->
+
+            item {
+                Button(
+                    onClick = onNovaDisciplinaClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Indigo)
+                ) {
+                    Text(text = "+ Nova disciplina", color = Color.White)
+                }
+            }
+
+            if (carregando) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Indigo)
+                    }
+                }
+            }
+
+            if (erro != null) {
+                item {
+                    Text(
+                        text = erro,
+                        fontSize = 13.sp,
+                        color = Vermelho
+                    )
+                }
+            }
+
+            if (!carregando && erro == null && disciplinas.isEmpty()) {
+                item {
+                    Text(
+                        text = "Você ainda não tem disciplinas. Toque em Nova disciplina para começar.",
+                        fontSize = 14.sp,
+                        color = TextoSuave
+                    )
+                }
+            }
+
+            items(disciplinas, key = { it.id }) { disciplina ->
                 CardDisciplina(
                     disciplina = disciplina,
                     onClick = { onDisciplinaClick(disciplina.id) }
