@@ -6,17 +6,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.studyfocus.data.model.Disciplina
+import com.example.studyfocus.data.repository.AuthRepository
 import com.example.studyfocus.ui.disciplinas.DetalheDisciplinaScreen
+import com.example.studyfocus.ui.disciplinas.DisciplinaViewModel
 import com.example.studyfocus.ui.disciplinas.DisciplinasScreen
 import com.example.studyfocus.ui.disciplinas.EditarDisciplinaScreen
 import com.example.studyfocus.ui.home.HomeScreen
+import com.example.studyfocus.ui.login.AuthViewModel
 import com.example.studyfocus.ui.login.CadastroScreen
 import com.example.studyfocus.ui.login.LoginScreen
 import com.example.studyfocus.ui.revisao.RevisaoDiariaScreen
@@ -25,14 +35,18 @@ import com.example.studyfocus.ui.sessao.NovaSessaoScreen
 import com.example.studyfocus.ui.tarefas.EditarTarefaScreen
 import com.example.studyfocus.ui.tarefas.NovaTarefaScreen
 import com.example.studyfocus.ui.tarefas.TarefasScreen
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.studyfocus.ui.login.AuthViewModel
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    val disciplinaViewModel: DisciplinaViewModel = viewModel()
+    val inicio = remember {
+        if (AuthRepository().usuarioLogado) {
+            Rotas.HOME
+        } else {
+            Rotas.LOGIN
+        }
+    }
 
     val entradaAtual by navController.currentBackStackEntryAsState()
     val rotaAtual = entradaAtual?.destination?.route
@@ -55,7 +69,7 @@ fun AppNavigation() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Rotas.LOGIN,
+            startDestination = inicio,
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Rotas.LOGIN) {
@@ -95,7 +109,13 @@ fun AppNavigation() {
                     carregando = estado.carregando,
                     erro = estado.erro,
                     // O Cadastro entrega 3 valores: nome, e-mail e senha.
-                    onCriarContaClick = { nome, email, senha -> authViewModel.cadastrar(nome, email, senha) },
+                    onCriarContaClick = { nome, email, senha ->
+                        authViewModel.cadastrar(
+                            nome,
+                            email,
+                            senha
+                        )
+                    },
                     onJaTenhoContaClick = { navController.popBackStack() }
                 )
             }
@@ -105,32 +125,96 @@ fun AppNavigation() {
                     onTarefasClick = { navController.navigate(Rotas.TAREFAS) },
                     onEstatisticasClick = { navController.navigate(Rotas.ESTATISTICAS) },
                     onRevisarClick = { navController.navigate(Rotas.REVISAO_DIARIA) },
-                    onDisciplinaClick = { _ -> navController.navigate(Rotas.DETALHE_DISCIPLINA) }
+                    onDisciplinaClick = { id -> navController.navigate(Rotas.detalheDisciplina(id)) }
                 )
             }
 
             composable(Rotas.DISCIPLINAS) {
+
+                LaunchedEffect(Unit) { disciplinaViewModel.carregar() }
+
+
+                val estadoDisciplinas by disciplinaViewModel.estado.collectAsState()
+
                 DisciplinasScreen(
-                    onDisciplinaClick = {
-                        navController.navigate(Rotas.DETALHE_DISCIPLINA)
+                    disciplinas = estadoDisciplinas.disciplinas,
+                    carregando = estadoDisciplinas.carregando,
+                    erro = estadoDisciplinas.erro,
+
+                    onNovaDisciplinaClick = {
+                        navController.navigate(Rotas.editarDisciplina(Rotas.NOVA_DISCIPLINA))
+                    },
+
+                    onDisciplinaClick = { id ->
+                        navController.navigate(Rotas.detalheDisciplina(id))
                     }
                 )
             }
 
-            composable(Rotas.DETALHE_DISCIPLINA) {
+            composable(
+                route = Rotas.DETALHE_DISCIPLINA,
+
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+
+                val id = backStackEntry.arguments?.getString("id") ?: ""
+
+                val estado by disciplinaViewModel.estado.collectAsState()
+
+
+                LaunchedEffect(Unit) {
+                    if (estado.disciplinas.isEmpty()) disciplinaViewModel.carregar()
+                }
+
+                val disciplina = estado.disciplinas.firstOrNull { it.id == id }
+
                 DetalheDisciplinaScreen(
+
+                    disciplina = disciplina
+                        ?: Disciplina(nome = if (estado.carregando) "Carregando..." else "Disciplina não encontrada"),
                     onVoltarClick = { navController.popBackStack() },
                     onVerTodasTarefasClick = { navController.navigate(Rotas.TAREFAS) },
                     onRevisarClick = { navController.navigate(Rotas.REVISAO_DIARIA) },
-                    onEditarClick = { navController.navigate(Rotas.EDITAR_DISCIPLINA) }
+
+                    onEditarClick = { navController.navigate(Rotas.editarDisciplina(id)) }
                 )
             }
 
-            composable(Rotas.EDITAR_DISCIPLINA) {
+            composable(
+                route = Rotas.EDITAR_DISCIPLINA,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id") ?: ""
+                val estado by disciplinaViewModel.estado.collectAsState()
+
+
+                val disciplina = if (id == Rotas.NOVA_DISCIPLINA) {
+                    Disciplina()
+                } else {
+
+                    estado.disciplinas.firstOrNull { it.id == id } ?: Disciplina()
+                }
+
                 EditarDisciplinaScreen(
+                    disciplina = disciplina,
+                    carregando = estado.carregando,
+                    erro = estado.erro,
                     onVoltarClick = { navController.popBackStack() },
-                    onSalvarClick = { navController.popBackStack() },
-                    onExcluirClick = { navController.popBackStack() }
+
+
+                    onSalvarClick = { disciplinaEditada ->
+                        disciplinaViewModel.salvar(disciplinaEditada) {
+                            navController.popBackStack()
+                        }
+                    },
+
+                    onExcluirClick = { idExcluir ->
+                        disciplinaViewModel.excluir(idExcluir) {
+                            navController.popBackStack(
+                                Rotas.DISCIPLINAS, false
+                            )
+                        }
+                    }
                 )
             }
 
