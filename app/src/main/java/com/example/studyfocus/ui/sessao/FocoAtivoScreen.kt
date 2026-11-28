@@ -37,8 +37,10 @@ fun FocoAtivoScreen(
     nomeDisciplina: String = "Banco de Dados I",
     tituloTarefa: String? = "Normalização até 3NF",
     duracaoMin: Int = 50,
+    carregando: Boolean = false,
+    erro: String? = null,
     onPausarClick: () -> Unit = {},
-    onConcluirClick: (segundosEstudados: Int) -> Unit = {}
+    onConcluirClick: (segundosEstudados: Int, inicioMs: Long) -> Unit = { _, _ -> }
 ) {
     val totalSegundos = duracaoMin * 60
     var segundosRestantes by remember { mutableStateOf(totalSegundos) }
@@ -117,11 +119,17 @@ fun FocoAtivoScreen(
                 }
             }
             Button(
-                onClick = { onConcluirClick(totalSegundos - segundosRestantes) },
+                onClick = { onConcluirClick(totalSegundos - segundosRestantes, inicioMs) },
+                // Desativado enquanto grava, para não salvar a mesma sessão duas vezes
+                enabled = !carregando,
                 modifier = Modifier.weight(1f)
             ) {
                 Text(text = "Concluir")
             }
+        }
+        if (erro != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = erro, color = MaterialTheme.colorScheme.error)
         }
     }
 }
