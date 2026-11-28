@@ -84,6 +84,7 @@ private fun formatarData(millis: Long): String {
 
 @Composable
 fun DetalheDisciplinaScreen(
+    disciplina: Disciplina = disciplinaFake,
     onVoltarClick: () -> Unit = {},
     onVerTodasTarefasClick: () -> Unit = {},
     onRevisarClick: () -> Unit = {},
@@ -107,7 +108,7 @@ fun DetalheDisciplinaScreen(
                 )
             }
             Text(
-                text = disciplinaFake.nome,
+                text = disciplina.nome,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Texto
@@ -136,7 +137,7 @@ fun DetalheDisciplinaScreen(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = disciplinaFake.descricao,
+                    text = disciplina.descricao,
                     fontSize = 14.sp,
                     color = Texto
                 )

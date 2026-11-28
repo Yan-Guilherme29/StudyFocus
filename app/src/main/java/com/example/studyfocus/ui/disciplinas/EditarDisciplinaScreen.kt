@@ -75,6 +75,9 @@ fun EditarDisciplinaScreen(
 
     val podeSalvar = nome.isNotBlank() && !carregando
 
+    // Disciplina nova ainda não tem id (o AppNavigation entrega Disciplina() vazia)
+    val modoCriar = disciplina.id.isBlank()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -92,7 +95,7 @@ fun EditarDisciplinaScreen(
                 )
             }
             Text(
-                text = "Editar disciplina",
+                text = if (modoCriar) "Nova disciplina" else "Editar disciplina",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -166,24 +169,30 @@ fun EditarDisciplinaScreen(
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
-                Text(text = "Salvar alterações", fontWeight = FontWeight.Bold)
+                Text(
+                    text = if (modoCriar) "Criar disciplina" else "Salvar alterações",
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        // Só faz sentido excluir uma disciplina que já existe
+        if (!modoCriar) {
+            Spacer(Modifier.height(12.dp))
 
-        OutlinedButton(
-            onClick = { onExcluirClick(disciplina.id) },
-            enabled = !carregando,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.error
-            )
-        ) {
-            Text(text = "Excluir disciplina", fontWeight = FontWeight.Bold)
+            OutlinedButton(
+                onClick = { onExcluirClick(disciplina.id) },
+                enabled = !carregando,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error
+                )
+            ) {
+                Text(text = "Excluir disciplina", fontWeight = FontWeight.Bold)
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -234,5 +243,13 @@ private fun camposCores() = OutlinedTextFieldDefaults.colors(
 fun EditarDisciplinaScreenPreview() {
     StudyFocusTheme {
         EditarDisciplinaScreen()
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun EditarDisciplinaCriarPreview() {
+    StudyFocusTheme {
+        EditarDisciplinaScreen(disciplina = Disciplina())
     }
 }
