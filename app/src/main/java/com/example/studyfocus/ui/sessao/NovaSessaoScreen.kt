@@ -75,12 +75,19 @@ private fun coresCampo() = OutlinedTextFieldDefaults.colors(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NovaSessaoScreen(onIniciarClick: () -> Unit = {}) {
+fun NovaSessaoScreen(
+    disciplinas: List<Disciplina> = disciplinasFake,
+    carregando: Boolean = false,
+    erro: String? = null,
+    onIniciarClick: (disciplinaId: String, tarefaId: String?, duracaoMin: Int) -> Unit = { _, _, _ -> }
+) {
     var menuDisciplinaAberto by remember { mutableStateOf(false) }
-    var disciplinaSelecionada by remember { mutableStateOf<Disciplina?>(null) }
+    // Guarda o id da disciplina escolhida. Quando a lista chega, já escolhe a primeira.
+    var disciplinaId by remember(disciplinas) { mutableStateOf(disciplinas.firstOrNull()?.id ?: "") }
+    val disciplinaSelecionada = disciplinas.firstOrNull { it.id == disciplinaId }
     var menuTarefaAberto by remember { mutableStateOf(false) }
     var tarefaSelecionada by remember { mutableStateOf<Tarefa?>(null) }
-    val tarefasDaDisciplina = tarefasFake.filter { it.disciplinaId == disciplinaSelecionada?.id }
+    val tarefasDaDisciplina = tarefasFake.filter { it.disciplinaId == disciplinaId }
     var tempoSelecionado by remember { mutableStateOf(25) }
 
     Column(
@@ -125,17 +132,30 @@ fun NovaSessaoScreen(onIniciarClick: () -> Unit = {}) {
                 expanded = menuDisciplinaAberto,
                 onDismissRequest = { menuDisciplinaAberto = false }
             ) {
-                disciplinasFake.forEach { disciplina ->
+                disciplinas.forEach { disciplina ->
                     DropdownMenuItem(
                         text = { Text(disciplina.nome) },
                         onClick = {
-                            disciplinaSelecionada = disciplina
+                            disciplinaId = disciplina.id
                             tarefaSelecionada = null
                             menuDisciplinaAberto = false
                         }
                     )
                 }
             }
+        }
+
+        // Avisos da lista de disciplinas (igual à tela Disciplinas)
+        if (erro != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(text = erro, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+        } else if (!carregando && disciplinas.isEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Crie uma disciplina antes de iniciar uma sessão.",
+                fontSize = 13.sp,
+                color = TextoSuave
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -205,8 +225,9 @@ fun NovaSessaoScreen(onIniciarClick: () -> Unit = {}) {
 
         Spacer(modifier = Modifier.height(24.dp))
         Button(
-            enabled = disciplinaSelecionada != null,
-            onClick = onIniciarClick,
+            enabled = disciplinaId.isNotBlank(),
+            // tarefaId vai null por enquanto: as tarefas reais entram no passo 6.7.
+            onClick = { onIniciarClick(disciplinaId, null, tempoSelecionado) },
             shape = FormaCampo,
             modifier = Modifier.fillMaxWidth()
         ) {
