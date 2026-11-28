@@ -5,9 +5,10 @@ object Rotas {
     const val LOGIN = "login"
     const val HOME = "home"
     const val DISCIPLINAS = "disciplinas"
-    const val DETALHE_DISCIPLINA = "detalhe_disciplina"
+    const val DETALHE_DISCIPLINA = "detalhe_disciplina/{id}"
     const val TAREFAS = "tarefas"
     const val NOVA_TAREFA = "nova_tarefa"
+    const val EDITAR_TAREFA = "editar_tarefa"
     const val NOVA_SESSAO = "nova_sessao"
     const val FOCO_ATIVO = "foco_ativo"
     const val REVISAO_DIARIA = "revisao_diaria"
@@ -15,8 +16,13 @@ object Rotas {
 
     const val CADASTRO = "cadastro"
 
-    const val EDITAR_DISCIPLINA = "editar_disciplina"
+    const val EDITAR_DISCIPLINA = "editar_disciplina/{id}"
 
-    const val EDITAR_TAREFA = "editar_tarefa"
+    const val NOVA_DISCIPLINA = "nova"
+
+    fun detalheDisciplina(id: String) = "detalhe_disciplina/$id"
+
+    fun editarDisciplina(id: String) = "editar_disciplina/$id"
 
 }
+
