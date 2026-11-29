@@ -20,6 +20,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.studyfocus.data.model.Disciplina
+import com.example.studyfocus.data.model.Tarefa
 import com.example.studyfocus.data.repository.AuthRepository
 import com.example.studyfocus.ui.disciplinas.DetalheDisciplinaScreen
 import com.example.studyfocus.ui.disciplinas.DisciplinaViewModel
@@ -34,12 +35,14 @@ import com.example.studyfocus.ui.sessao.FocoAtivoScreen
 import com.example.studyfocus.ui.sessao.NovaSessaoScreen
 import com.example.studyfocus.ui.tarefas.EditarTarefaScreen
 import com.example.studyfocus.ui.tarefas.NovaTarefaScreen
+import com.example.studyfocus.ui.tarefas.TarefaViewModel
 import com.example.studyfocus.ui.tarefas.TarefasScreen
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val disciplinaViewModel: DisciplinaViewModel = viewModel()
+    val tarefaViewModel: TarefaViewModel = viewModel()
     val inicio = remember {
         if (AuthRepository().usuarioLogado) {
             Rotas.HOME
@@ -219,17 +222,60 @@ fun AppNavigation() {
             }
 
             composable(Rotas.TAREFAS) {
+                LaunchedEffect(Unit) { tarefaViewModel.carregar() }
+                val estadoTarefas by tarefaViewModel.estado.collectAsState()
+
                 TarefasScreen(
-                    onNovaTarefaClick = { navController.navigate(Rotas.NOVA_TAREFA) },
-                    onTarefaClick = { navController.navigate(Rotas.EDITAR_TAREFA) }
+                    tarefas = estadoTarefas.tarefas,
+                    carregando = estadoTarefas.carregando,
+                    erro = estadoTarefas.erro,
+                    onNovaTarefaClick = {
+                        navController.navigate(Rotas.editarTarefa(Rotas.NOVA_TAREFA_ID))
+                    },
+                    onTarefaClick = { id ->
+                        navController.navigate(Rotas.editarTarefa(id))
+                    }
                 )
             }
 
-            composable(Rotas.EDITAR_TAREFA) {
+            composable(
+                route = Rotas.EDITAR_TAREFA,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id") ?: ""
+                val estadoTarefas by tarefaViewModel.estado.collectAsState()
+                val estadoDisciplinas by disciplinaViewModel.estado.collectAsState()
+
+                // Se chegou direto aqui, garante que as listas foram buscadas.
+                LaunchedEffect(Unit) {
+                    if (estadoDisciplinas.disciplinas.isEmpty()) disciplinaViewModel.carregar()
+                    if (estadoTarefas.tarefas.isEmpty()) tarefaViewModel.carregar()
+                }
+
+                // Modo criar (id "nova"): tarefa vazia, com o prazo de hoje.
+                // Modo editar: procura na lista a tarefa com esse id.
+                val tarefa = if (id == Rotas.NOVA_TAREFA_ID) {
+                    Tarefa(prazo = System.currentTimeMillis())
+                } else {
+                    estadoTarefas.tarefas.firstOrNull { it.id == id } ?: Tarefa()
+                }
+
                 EditarTarefaScreen(
+                    tarefa = tarefa,
+                    disciplinas = estadoDisciplinas.disciplinas,
+                    carregando = estadoTarefas.carregando,
+                    erro = estadoTarefas.erro,
                     onVoltarClick = { navController.popBackStack() },
-                    onSalvarClick = { navController.popBackStack() },
-                    onExcluirClick = { navController.popBackStack() }
+                    onSalvarClick = { tarefaEditada ->
+                        tarefaViewModel.salvar(tarefaEditada) {
+                            navController.popBackStack()
+                        }
+                    },
+                    onExcluirClick = { idExcluir ->
+                        tarefaViewModel.excluir(idExcluir) {
+                            navController.popBackStack(Rotas.TAREFAS, false)
+                        }
+                    }
                 )
             }
 
