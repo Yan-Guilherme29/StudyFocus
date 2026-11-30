@@ -91,6 +91,7 @@ private fun formatarData(millis: Long): String {
 @Composable
 fun TarefasScreen(
     tarefas: List<Tarefa> = tarefasFake,
+    disciplinas: List<Disciplina> = disciplinasFake,
     carregando: Boolean = false,
     erro: String? = null,
     onNovaTarefaClick: () -> Unit = {},
@@ -174,7 +175,7 @@ fun TarefasScreen(
             }
 
             items(visiveis, key = { it.id }) { tarefa ->
-                CardTarefa(tarefa = tarefa, onClick = { onTarefaClick(tarefa.id) })
+                CardTarefa(tarefa = tarefa, disciplinas = disciplinas, onClick = { onTarefaClick(tarefa.id) })
             }
         }
     }
@@ -236,8 +237,12 @@ private fun CardNovaTarefa(onClick: () -> Unit) {
 }
 
 @Composable
-private fun CardTarefa(tarefa: Tarefa, onClick: () -> Unit) {
-    val disciplina = disciplinasFake.firstOrNull { it.id == tarefa.disciplinaId }
+private fun CardTarefa(
+    tarefa: Tarefa,
+    disciplinas: List<Disciplina>,
+    onClick: () -> Unit
+) {
+    val disciplina = disciplinas.firstOrNull { it.id == tarefa.disciplinaId }
 
     Card(
         modifier = Modifier

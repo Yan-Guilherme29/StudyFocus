@@ -77,6 +77,7 @@ private fun coresCampo() = OutlinedTextFieldDefaults.colors(
 @Composable
 fun NovaSessaoScreen(
     disciplinas: List<Disciplina> = disciplinasFake,
+    tarefas: List<Tarefa> = tarefasFake,
     carregando: Boolean = false,
     erro: String? = null,
     onIniciarClick: (disciplinaId: String, tarefaId: String?, duracaoMin: Int) -> Unit = { _, _, _ -> }
@@ -86,8 +87,8 @@ fun NovaSessaoScreen(
     var disciplinaId by remember(disciplinas) { mutableStateOf(disciplinas.firstOrNull()?.id ?: "") }
     val disciplinaSelecionada = disciplinas.firstOrNull { it.id == disciplinaId }
     var menuTarefaAberto by remember { mutableStateOf(false) }
-    var tarefaSelecionada by remember { mutableStateOf<Tarefa?>(null) }
-    val tarefasDaDisciplina = tarefasFake.filter { it.disciplinaId == disciplinaId }
+    var tarefaSelecionada by remember(disciplinas) { mutableStateOf<Tarefa?>(null) }
+    val tarefasDaDisciplina = tarefas.filter { it.disciplinaId == disciplinaId }
     var tempoSelecionado by remember { mutableStateOf(25) }
 
     Column(
@@ -183,6 +184,14 @@ fun NovaSessaoScreen(
                 expanded = menuTarefaAberto,
                 onDismissRequest = { menuTarefaAberto = false }
             ) {
+                DropdownMenuItem(
+                    text = { Text("Nenhuma") },
+                    onClick = {
+                        tarefaSelecionada = null
+                        menuTarefaAberto = false
+                    }
+                )
+
                 tarefasDaDisciplina.forEach { tarefa ->
                     DropdownMenuItem(
                         text = { Text(tarefa.titulo) },
@@ -201,7 +210,7 @@ fun NovaSessaoScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val opcoes = listOf(25 to "25 min", 50 to "50 min", 0 to "Livre")
+            val opcoes = listOf(25 to "25 min", 50 to "50 min")
             opcoes.forEach { (valor, rotulo) ->
                 if (tempoSelecionado == valor) {
                     Button(
@@ -226,8 +235,7 @@ fun NovaSessaoScreen(
         Spacer(modifier = Modifier.height(24.dp))
         Button(
             enabled = disciplinaId.isNotBlank(),
-            // tarefaId vai null por enquanto: as tarefas reais entram no passo 6.7.
-            onClick = { onIniciarClick(disciplinaId, null, tempoSelecionado) },
+            onClick = { onIniciarClick(disciplinaId, tarefaSelecionada?.id, tempoSelecionado) },
             shape = FormaCampo,
             modifier = Modifier.fillMaxWidth()
         ) {

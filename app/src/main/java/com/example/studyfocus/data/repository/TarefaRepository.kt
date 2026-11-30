@@ -14,7 +14,7 @@ class TarefaRepository(
         .collection("Tarefas")
 
     suspend fun listar(): List<Tarefa> {
-        val resultado = colecao().orderBy("Prazo").get().await()
+        val resultado = colecao().orderBy("prazo").get().await()
         return resultado.documents.mapNotNull { doc ->
             doc.toObject(Tarefa::class.java)?.copy(id = doc.id)
         }
