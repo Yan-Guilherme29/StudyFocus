@@ -225,11 +225,16 @@ fun AppNavigation() {
             }
 
             composable(Rotas.TAREFAS) {
-                LaunchedEffect(Unit) { tarefaViewModel.carregar() }
+                LaunchedEffect(Unit) {
+                    tarefaViewModel.carregar()
+                    if (disciplinaViewModel.estado.value.disciplinas.isEmpty()) disciplinaViewModel.carregar()
+                }
                 val estadoTarefas by tarefaViewModel.estado.collectAsState()
+                val estadoDisciplinas by disciplinaViewModel.estado.collectAsState()
 
                 TarefasScreen(
                     tarefas = estadoTarefas.tarefas,
+                    disciplinas = estadoDisciplinas.disciplinas,
                     carregando = estadoTarefas.carregando,
                     erro = estadoTarefas.erro,
                     onNovaTarefaClick = {
