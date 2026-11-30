@@ -33,6 +33,8 @@ import com.example.studyfocus.ui.login.LoginScreen
 import com.example.studyfocus.ui.revisao.RevisaoDiariaScreen
 import com.example.studyfocus.ui.sessao.FocoAtivoScreen
 import com.example.studyfocus.ui.sessao.NovaSessaoScreen
+import com.example.studyfocus.ui.sessao.SessaoAtual
+import com.example.studyfocus.ui.sessao.SessaoViewModel
 import com.example.studyfocus.ui.tarefas.EditarTarefaScreen
 import com.example.studyfocus.ui.tarefas.NovaTarefaScreen
 import com.example.studyfocus.ui.tarefas.TarefaViewModel
@@ -43,6 +45,7 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val disciplinaViewModel: DisciplinaViewModel = viewModel()
     val tarefaViewModel: TarefaViewModel = viewModel()
+    val sessaoViewModel: SessaoViewModel = viewModel()
     val inicio = remember {
         if (AuthRepository().usuarioLogado) {
             Rotas.HOME
@@ -287,14 +290,44 @@ fun AppNavigation() {
             }
 
             composable(Rotas.NOVA_SESSAO) {
+                LaunchedEffect(Unit) { disciplinaViewModel.carregar() }
+                val estadoDisciplinas by disciplinaViewModel.estado.collectAsState()
+
                 NovaSessaoScreen(
-                    onIniciarClick = { navController.navigate(Rotas.FOCO_ATIVO) }
+                    disciplinas = estadoDisciplinas.disciplinas,
+                    carregando = estadoDisciplinas.carregando,
+                    erro = estadoDisciplinas.erro,
+                    onIniciarClick = { disciplinaId, tarefaId, duracaoMin ->
+                        val disciplina = estadoDisciplinas.disciplinas.firstOrNull { it.id == disciplinaId }
+                        sessaoViewModel.iniciar(
+                            SessaoAtual(
+                                disciplinaId = disciplinaId,
+                                nomeDisciplina = disciplina?.nome ?: "",
+                                tarefaId = tarefaId,
+                                tituloTarefa = null,
+                                duracaoMin = duracaoMin
+                            )
+                        )
+                        navController.navigate(Rotas.FOCO_ATIVO)
+                    }
                 )
             }
 
             composable(Rotas.FOCO_ATIVO) {
+                val estadoSessao by sessaoViewModel.estado.collectAsState()
+                val atual = estadoSessao.sessaoAtual
+
                 FocoAtivoScreen(
-                    onConcluirClick = { navController.popBackStack(Rotas.HOME, false) }
+                    nomeDisciplina = atual?.nomeDisciplina ?: "Sessão de estudo",
+                    tituloTarefa = atual?.tituloTarefa,
+                    duracaoMin = atual?.duracaoMin ?: 50,
+                    carregando = estadoSessao.carregando,
+                    erro = estadoSessao.erro,
+                    onConcluirClick = { segundosEstudados, inicioMs ->
+                        sessaoViewModel.concluir(segundosEstudados, inicioMs) {
+                            navController.popBackStack(Rotas.HOME, false)
+                        }
+                    }
                 )
             }
 
