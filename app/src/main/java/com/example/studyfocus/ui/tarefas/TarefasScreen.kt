@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +53,7 @@ private val Texto = Color(0xFF1E1E2E)
 private val TextoSuave = Color(0xFF6B7280)
 private val Borda = Color(0xFFE5E7EB)
 
-// Dados falsos (P1 é só visual)
+// Dados falsos: só para o preview e como valor padrão dos parâmetros
 private val disciplinasFake = listOf(
     Disciplina(id = "1", nome = "Banco de Dados I", cor = 0xFF7C3AED),
     Disciplina(id = "2", nome = "Estruturas de Dados", cor = 0xFF3B82F6)
@@ -88,15 +90,18 @@ private fun formatarData(millis: Long): String {
 
 @Composable
 fun TarefasScreen(
+    tarefas: List<Tarefa> = tarefasFake,
+    carregando: Boolean = false,
+    erro: String? = null,
     onNovaTarefaClick: () -> Unit = {},
     onTarefaClick: (String) -> Unit = {}
 ) {
     var filtro by remember { mutableStateOf(Filtro.TODAS) }
 
-    val pendentes = tarefasFake.filter { it.status == StatusTarefa.PENDENTE }
-    val altas = tarefasFake.filter { it.prioridade == Prioridade.ALTA }
+    val pendentes = tarefas.filter { it.status == StatusTarefa.PENDENTE }
+    val altas = tarefas.filter { it.prioridade == Prioridade.ALTA }
     val visiveis = when (filtro) {
-        Filtro.TODAS -> tarefasFake
+        Filtro.TODAS -> tarefas
         Filtro.PENDENTES -> pendentes
         Filtro.ALTA -> altas
     }
@@ -118,7 +123,7 @@ fun TarefasScreen(
         Spacer(Modifier.height(12.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChipFiltro("Todas (${tarefasFake.size})", filtro == Filtro.TODAS) {
+            ChipFiltro("Todas (${tarefas.size})", filtro == Filtro.TODAS) {
                 filtro = Filtro.TODAS
             }
             ChipFiltro("Pendentes (${pendentes.size})", filtro == Filtro.PENDENTES) {
@@ -133,6 +138,41 @@ fun TarefasScreen(
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { CardNovaTarefa(onNovaTarefaClick) }
+
+            if (carregando) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Indigo)
+                    }
+                }
+            }
+
+            if (erro != null) {
+                item {
+                    Text(
+                        text = erro,
+                        fontSize = 13.sp,
+                        color = Color(0xFFDC2626)
+                    )
+                }
+            }
+
+            if (!carregando && erro == null && tarefas.isEmpty()) {
+                item {
+                    Text(
+                        text = "Você ainda não tem tarefas. Toque em \"Criar nova tarefa\" para começar.",
+                        fontSize = 13.sp,
+                        color = TextoSuave,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
             items(visiveis, key = { it.id }) { tarefa ->
                 CardTarefa(tarefa = tarefa, onClick = { onTarefaClick(tarefa.id) })
             }
@@ -258,7 +298,7 @@ private fun CardTarefa(tarefa: Tarefa, onClick: () -> Unit) {
 
             Spacer(Modifier.height(10.dp))
 
-            // Botão visual (P1: sem ação real)
+            // Botão visual (sem ação real nesta etapa)
             Text(
                 text = "✓  Marcar como concluída",
                 fontSize = 12.sp,
@@ -268,7 +308,7 @@ private fun CardTarefa(tarefa: Tarefa, onClick: () -> Unit) {
                     .fillMaxWidth()
                     .border(1.dp, Borda, RoundedCornerShape(8.dp))
                     .padding(vertical = 8.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
         }
     }

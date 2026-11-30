@@ -109,7 +109,13 @@ fun EditarTarefaScreen(
     var disciplinaId by remember(tarefa.id) { mutableStateOf(tarefa.disciplinaId) }
 
     val prazoInvalido = prazo.isNotBlank() && textoParaData(prazo) == null
-    val podeSalvar = titulo.isNotBlank() && !prazoInvalido && !carregando
+    // Uma tarefa sem disciplina não faz sentido neste projeto
+    val podeSalvar = titulo.isNotBlank() &&
+            disciplinaId.isNotBlank() &&
+            !prazoInvalido &&
+            !carregando
+    // id vazio = criando uma tarefa nova
+    val modoCriar = tarefa.id.isBlank()
 
     Column(
         modifier = Modifier
@@ -128,7 +134,7 @@ fun EditarTarefaScreen(
                 )
             }
             Text(
-                text = "Editar tarefa",
+                text = if (modoCriar) "Nova tarefa" else "Editar tarefa",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -241,24 +247,30 @@ fun EditarTarefaScreen(
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
-                Text(text = "Salvar alterações", fontWeight = FontWeight.Bold)
+                Text(
+                    text = if (modoCriar) "Criar tarefa" else "Salvar alterações",
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        // Excluir só existe ao editar (dentro da Column, depois do Salvar)
+        if (!modoCriar) {
+            Spacer(Modifier.height(12.dp))
 
-        OutlinedButton(
-            onClick = { onExcluirClick(tarefa.id) },
-            enabled = !carregando,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.error
-            )
-        ) {
-            Text(text = "Excluir tarefa", fontWeight = FontWeight.Bold)
+            OutlinedButton(
+                onClick = { onExcluirClick(tarefa.id) },
+                enabled = !carregando,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error
+                )
+            ) {
+                Text(text = "Excluir tarefa", fontWeight = FontWeight.Bold)
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -330,5 +342,13 @@ private fun DropdownCampo(
 fun EditarTarefaScreenPreview() {
     StudyFocusTheme {
         EditarTarefaScreen()
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun EditarTarefaCriarPreview() {
+    StudyFocusTheme {
+        EditarTarefaScreen(tarefa = Tarefa())
     }
 }
