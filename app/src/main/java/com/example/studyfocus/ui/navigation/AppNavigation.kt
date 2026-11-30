@@ -295,21 +295,27 @@ fun AppNavigation() {
             }
 
             composable(Rotas.NOVA_SESSAO) {
-                LaunchedEffect(Unit) { disciplinaViewModel.carregar() }
+                LaunchedEffect(Unit) {
+                    disciplinaViewModel.carregar()
+                    tarefaViewModel.carregar()
+                }
                 val estadoDisciplinas by disciplinaViewModel.estado.collectAsState()
+                val estadoTarefas by tarefaViewModel.estado.collectAsState()
 
                 NovaSessaoScreen(
                     disciplinas = estadoDisciplinas.disciplinas,
+                    tarefas = estadoTarefas.tarefas,
                     carregando = estadoDisciplinas.carregando,
                     erro = estadoDisciplinas.erro,
                     onIniciarClick = { disciplinaId, tarefaId, duracaoMin ->
                         val disciplina = estadoDisciplinas.disciplinas.firstOrNull { it.id == disciplinaId }
+                        val tarefa = estadoTarefas.tarefas.firstOrNull { it.id == tarefaId }
                         sessaoViewModel.iniciar(
                             SessaoAtual(
                                 disciplinaId = disciplinaId,
                                 nomeDisciplina = disciplina?.nome ?: "",
                                 tarefaId = tarefaId,
-                                tituloTarefa = null,
+                                tituloTarefa = tarefa?.titulo,
                                 duracaoMin = duracaoMin
                             )
                         )
