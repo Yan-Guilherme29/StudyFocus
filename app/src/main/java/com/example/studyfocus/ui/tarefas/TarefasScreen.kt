@@ -142,7 +142,7 @@ fun TarefasScreen(
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { CardNovaTarefa(onNovaTarefaClick) }
 
-            if (carregando) {
+            if (carregando && tarefas.isEmpty()) {
                 item {
                     Box(
                         modifier = Modifier
