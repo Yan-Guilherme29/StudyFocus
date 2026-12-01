@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -95,7 +96,8 @@ fun TarefasScreen(
     carregando: Boolean = false,
     erro: String? = null,
     onNovaTarefaClick: () -> Unit = {},
-    onTarefaClick: (String) -> Unit = {}
+    onTarefaClick: (String) -> Unit = {},
+    onConcluirClick: (Tarefa) -> Unit = {}
 ) {
     var filtro by remember { mutableStateOf(Filtro.TODAS) }
 
@@ -175,7 +177,12 @@ fun TarefasScreen(
             }
 
             items(visiveis, key = { it.id }) { tarefa ->
-                CardTarefa(tarefa = tarefa, disciplinas = disciplinas, onClick = { onTarefaClick(tarefa.id) })
+                CardTarefa(
+                    tarefa = tarefa,
+                    disciplinas = disciplinas,
+                    onClick = { onTarefaClick(tarefa.id) },
+                    onConcluirClick = { onConcluirClick(tarefa) }
+                )
             }
         }
     }
@@ -240,7 +247,8 @@ private fun CardNovaTarefa(onClick: () -> Unit) {
 private fun CardTarefa(
     tarefa: Tarefa,
     disciplinas: List<Disciplina>,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onConcluirClick: () -> Unit
 ) {
     val disciplina = disciplinas.firstOrNull { it.id == tarefa.disciplinaId }
 
@@ -301,20 +309,24 @@ private fun CardTarefa(
                 TextoPrioridade(tarefa.prioridade)
             }
 
-            Spacer(Modifier.height(10.dp))
+            // O botão só aparece enquanto a tarefa não está concluída
+            if (tarefa.status != StatusTarefa.CONCLUIDA) {
+                Spacer(Modifier.height(10.dp))
 
-            // Botão visual (sem ação real nesta etapa)
-            Text(
-                text = "✓  Marcar como concluída",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Indigo,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, Borda, RoundedCornerShape(8.dp))
-                    .padding(vertical = 8.dp),
-                textAlign = TextAlign.Center
-            )
+                Text(
+                    text = "✓  Marcar como concluída",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Indigo,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .border(1.dp, Borda, RoundedCornerShape(8.dp))
+                        .clickable(onClick = onConcluirClick)
+                        .padding(vertical = 8.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
