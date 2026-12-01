@@ -88,7 +88,9 @@ fun DetalheDisciplinaScreen(
     onVoltarClick: () -> Unit = {},
     onVerTodasTarefasClick: () -> Unit = {},
     onRevisarClick: () -> Unit = {},
-    onEditarClick: () -> Unit = {}
+    onEditarClick: () -> Unit = {},
+    tarefas: List<Tarefa> = tarefasFake,
+    flashcards: List<Flashcard> = flashcardsFake,
 ) {
     Column(
         modifier = Modifier
@@ -148,11 +150,21 @@ fun DetalheDisciplinaScreen(
 
         // Tarefas ativas
         CabecalhoSecao(
-            titulo = "Tarefas Ativas (${tarefasFake.size})",
+            titulo = "Tarefas Ativas (${tarefas.size})",
             acao = "Ver todas",
             onAcaoClick = onVerTodasTarefasClick
         )
-        tarefasFake.forEach { tarefa ->
+
+        if (tarefas.isEmpty()) {
+            Text(
+                text = "Nenhuma tarefa ativa nesta disciplina.",
+                fontSize = 13.sp,
+                color = TextoSuave
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+
+        tarefas.forEach { tarefa ->
             CardTarefa(tarefa)
             Spacer(Modifier.height(8.dp))
         }
@@ -161,11 +173,21 @@ fun DetalheDisciplinaScreen(
 
         // Flashcards
         CabecalhoSecao(
-            titulo = "Flashcards (${flashcardsFake.size})",
+            titulo = "Flashcards (${flashcards.size})",
             acao = "Revisar",
             onAcaoClick = onRevisarClick
         )
-        flashcardsFake.forEach { flashcard ->
+
+        if (flashcards.isEmpty()) {
+            Text(
+                text = "Nenhum flashcard ativo nesta disciplina.",
+                fontSize = 13.sp,
+                color = TextoSuave
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+
+        flashcards.forEach { flashcard ->
             CardFlashcard(flashcard)
             Spacer(Modifier.height(8.dp))
         }

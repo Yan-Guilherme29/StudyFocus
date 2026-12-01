@@ -168,17 +168,23 @@ fun AppNavigation() {
 
                 val estado by disciplinaViewModel.estado.collectAsState()
 
+                val estadoTarefas by tarefaViewModel.estado.collectAsState()
+
 
                 LaunchedEffect(Unit) {
                     if (estado.disciplinas.isEmpty()) disciplinaViewModel.carregar()
+                    tarefaViewModel.carregar()
                 }
 
                 val disciplina = estado.disciplinas.firstOrNull { it.id == id }
+                val tarefasAtivas = estadoTarefas.tarefas.filter { it.disciplinaId == id && it.status != StatusTarefa.CONCLUIDA }
 
                 DetalheDisciplinaScreen(
 
                     disciplina = disciplina
                         ?: Disciplina(nome = if (estado.carregando) "Carregando..." else "Disciplina não encontrada"),
+                    tarefas = tarefasAtivas,
+                    flashcards = emptyList(),
                     onVoltarClick = { navController.popBackStack() },
                     onVerTodasTarefasClick = { navController.navigate(Rotas.TAREFAS) },
                     onRevisarClick = { navController.navigate(Rotas.REVISAO_DIARIA) },
