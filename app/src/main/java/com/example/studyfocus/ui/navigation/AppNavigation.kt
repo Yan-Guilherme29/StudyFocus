@@ -39,6 +39,7 @@ import com.example.studyfocus.ui.tarefas.EditarTarefaScreen
 import com.example.studyfocus.ui.tarefas.NovaTarefaScreen
 import com.example.studyfocus.ui.tarefas.TarefaViewModel
 import com.example.studyfocus.ui.tarefas.TarefasScreen
+import com.example.studyfocus.data.model.StatusTarefa
 
 @Composable
 fun AppNavigation() {
@@ -242,7 +243,10 @@ fun AppNavigation() {
                     },
                     onTarefaClick = { id ->
                         navController.navigate(Rotas.editarTarefa(id))
-                    }
+                    },
+                    onConcluirClick = { tarefa ->
+                        tarefaViewModel.salvar(tarefa.copy(status = StatusTarefa.CONCLUIDA)) {}
+                    },
                 )
             }
 

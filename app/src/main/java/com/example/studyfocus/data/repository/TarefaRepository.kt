@@ -11,7 +11,7 @@ class TarefaRepository(
 ) {
     private fun colecao() = db.collection("usuarios")
         .document(auth.currentUser?.uid ?: throw IllegalStateException("Usuário não está logado"))
-        .collection("Tarefas")
+        .collection("tarefas")
 
     suspend fun listar(): List<Tarefa> {
         val resultado = colecao().orderBy("prazo").get().await()
