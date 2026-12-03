@@ -191,7 +191,8 @@ fun AppNavigation() {
                 }
 
                 val disciplina = estado.disciplinas.firstOrNull { it.id == id }
-                val tarefasAtivas = estadoTarefas.tarefas.filter { it.disciplinaId == id && it.status != StatusTarefa.CONCLUIDA }
+                val tarefasAtivas =
+                    estadoTarefas.tarefas.filter { it.disciplinaId == id && it.status != StatusTarefa.CONCLUIDA }
 
                 DetalheDisciplinaScreen(
 
@@ -237,9 +238,9 @@ fun AppNavigation() {
 
                     onExcluirClick = { idExcluir ->
                         disciplinaViewModel.excluir(idExcluir) {
-                            navController.popBackStack(
-                                Rotas.DISCIPLINAS, false
-                            )
+                            if (!navController.popBackStack(Rotas.DISCIPLINAS, false)) {
+                                navController.popBackStack(Rotas.HOME, false)
+                            }
                         }
                     }
                 )
@@ -332,7 +333,8 @@ fun AppNavigation() {
                     carregando = estadoDisciplinas.carregando,
                     erro = estadoDisciplinas.erro,
                     onIniciarClick = { disciplinaId, tarefaId, duracaoMin ->
-                        val disciplina = estadoDisciplinas.disciplinas.firstOrNull { it.id == disciplinaId }
+                        val disciplina =
+                            estadoDisciplinas.disciplinas.firstOrNull { it.id == disciplinaId }
                         val tarefa = estadoTarefas.tarefas.firstOrNull { it.id == tarefaId }
                         sessaoViewModel.iniciar(
                             SessaoAtual(
