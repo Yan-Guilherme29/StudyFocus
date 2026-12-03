@@ -11,6 +11,9 @@ class AuthRepository(
     val usuarioLogado: Boolean
         get() = auth.currentUser != null
 
+    val nomeUsuario: String
+        get() = auth.currentUser?.displayName ?: ""
+
     suspend fun entrar(email: String, senha: String) {
         auth.signInWithEmailAndPassword(email, senha).await()
     }

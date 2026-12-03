@@ -23,7 +23,8 @@ data class SessaoAtual(
 data class SessaoUiState(
     val sessaoAtual: SessaoAtual? = null,
     val carregando: Boolean = false,
-    val erro: String? = null
+    val erro: String? = null,
+    val sessoes: List<SessaoEstudo> = emptyList()
 )
 
 class SessaoViewModel(
@@ -60,6 +61,7 @@ class SessaoViewModel(
                     )
                     repository.salvar(sessao)
                 }
+
                 // O carregando continua true de propósito: a volta ao Home tem
                 // animação e, sem isso, dava para tocar no Concluir de novo e
                 // gravar a sessão duas vezes. O iniciar() libera na próxima sessão.
@@ -67,6 +69,20 @@ class SessaoViewModel(
             } catch (e: Exception) {
                 _estado.update {
                     it.copy(carregando = false, erro = "Não foi possível salvar a sessão.")
+                }
+            }
+        }
+    }
+    fun carregar() {
+        viewModelScope.launch {
+            try {
+                val lista = repository.listar()
+                _estado.update {
+                    it.copy(sessoes = lista)
+                }
+            } catch (e: Exception) {
+                _estado.update {
+                    it.copy(erro = "Não foi possível carregar as sessões.")
                 }
             }
         }
