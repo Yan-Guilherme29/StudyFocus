@@ -128,7 +128,21 @@ fun AppNavigation() {
             }
 
             composable(Rotas.HOME) {
+                LaunchedEffect(Unit) {
+                    tarefaViewModel.carregar()
+                    sessaoViewModel.carregar()
+                    disciplinaViewModel.carregar()
+                }
+                val estadoTarefas by tarefaViewModel.estado.collectAsState()
+                val estadoSessoes by sessaoViewModel.estado.collectAsState()
+                val estadoDisciplinas by disciplinaViewModel.estado.collectAsState()
+                val nomeUsuario = remember { AuthRepository().nomeUsuario }
+
                 HomeScreen(
+                    nomeUsuario = nomeUsuario,
+                    tarefas = estadoTarefas.tarefas,
+                    disciplinas = estadoDisciplinas.disciplinas,
+                    sessoes = estadoSessoes.sessoes,
                     onTarefasClick = { navController.navigate(Rotas.TAREFAS) },
                     onEstatisticasClick = { navController.navigate(Rotas.ESTATISTICAS) },
                     onRevisarClick = { navController.navigate(Rotas.REVISAO_DIARIA) },

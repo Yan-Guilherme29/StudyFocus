@@ -47,6 +47,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.roundToInt
 
 private val Indigo = Color(0xFF4F46E5)
@@ -55,12 +56,11 @@ private val Texto = Color(0xFF1E1E2E)
 private val TextoSuave = Color(0xFF6B7280)
 private val Borda = Color(0xFFE5E7EB)
 private val Verde = Color(0xFF10B981)
-private val Laranja = Color(0xFFF97316)
 
 private const val UM_DIA = 24 * 60 * 60 * 1000L
 private val agora = System.currentTimeMillis()
 
-// Dados falsos (P1 é só visual)
+// Dados falsos: só para o preview e como valor padrão dos parâmetros
 private val nomeUsuarioFake = "Ana Beatriz"
 
 private val disciplinasFake = listOf(
@@ -84,7 +84,6 @@ private val disciplinasFake = listOf(
     )
 )
 
-// Tarefas da semana: 2 pendentes e 3 concluídas
 private val tarefasFake = listOf(
     Tarefa(
         id = "1",
@@ -105,24 +104,26 @@ private val tarefasFake = listOf(
     Tarefa(
         id = "3",
         titulo = "Lista de Limites",
+        prazo = agora,
         status = StatusTarefa.CONCLUIDA,
         disciplinaId = "3"
     ),
     Tarefa(
         id = "4",
         titulo = "Resumo de Normalização",
+        prazo = agora,
         status = StatusTarefa.CONCLUIDA,
         disciplinaId = "1"
     ),
     Tarefa(
         id = "5",
         titulo = "Implementar Pilha e Fila",
+        prazo = agora,
         status = StatusTarefa.CONCLUIDA,
         disciplinaId = "2"
     )
 )
 
-// Sessões de foco da semana (somam 3h20)
 private val sessoesFake = listOf(
     SessaoEstudo(
         id = "1",
@@ -142,17 +143,17 @@ private val sessoesFake = listOf(
     SessaoEstudo(id = "4", disciplinaId = "1", inicio = agora - 4 * UM_DIA, duracaoMin = 45)
 )
 
-private val flashcardsParaRevisarFake = 12
-private val flashcardsRevisadosFake = 47
-private val diasSeguidosFake = 5
-
-// "Hoje", "Amanhã" ou a data (dd/MM)
+// "Hoje", "Amanhã" ou a data (dd/MM). O prazo é um dia guardado em UTC,
+// então o "hoje" do aparelho é convertido para UTC antes de comparar.
 private fun textoPrazo(prazo: Long): String {
     val formato = SimpleDateFormat("dd/MM", Locale.forLanguageTag("pt-BR"))
+    formato.timeZone = TimeZone.getTimeZone("UTC")
+    val agoraReal = System.currentTimeMillis()
+    val hojeComoUtc = agoraReal + TimeZone.getDefault().getOffset(agoraReal)
     val dia = formato.format(Date(prazo))
     return when (dia) {
-        formato.format(Date(agora)) -> "Hoje"
-        formato.format(Date(agora + UM_DIA)) -> "Amanhã"
+        formato.format(Date(hojeComoUtc)) -> "Hoje"
+        formato.format(Date(hojeComoUtc + UM_DIA)) -> "Amanhã"
         else -> dia
     }
 }
@@ -180,16 +181,21 @@ private fun formatarDuracao(minutos: Int): String {
 
 @Composable
 fun HomeScreen(
+    nomeUsuario: String = nomeUsuarioFake,
+    tarefas: List<Tarefa> = tarefasFake,
+    disciplinas: List<Disciplina> = disciplinasFake,
+    sessoes: List<SessaoEstudo> = sessoesFake,
     onTarefasClick: () -> Unit = {},
     onEstatisticasClick: () -> Unit = {},
     onRevisarClick: () -> Unit = {},
     onDisciplinaClick: (String) -> Unit = {}
 ) {
-    val pendentes = tarefasFake
+    val resumo = calcularResumoSemanal(tarefas, sessoes, System.currentTimeMillis())
+    val proximas = tarefas
         .filter { it.status != StatusTarefa.CONCLUIDA }
         .sortedBy { it.prazo }
-    val concluidas = tarefasFake.count { it.status == StatusTarefa.CONCLUIDA }
-    val minutosEstudados = sessoesFake.sumOf { it.duracaoMin }
+        .take(3)
+    val primeiroNome = nomeUsuario.trim().substringBefore(" ")
 
     Scaffold(
         containerColor = Fundo
@@ -202,7 +208,7 @@ fun HomeScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Text(
-                text = "Olá, $nomeUsuarioFake!",
+                text = if (primeiroNome.isEmpty()) "Olá!" else "Olá, $primeiroNome!",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Texto
@@ -217,7 +223,7 @@ fun HomeScreen(
             ) {
                 CardResumo(
                     titulo = "Esta semana",
-                    valor = if (pendentes.size == 1) "1 tarefa" else "${pendentes.size} tarefas",
+                    valor = if (resumo.pendentes == 1) "1 tarefa" else "${resumo.pendentes} tarefas",
                     corValor = Indigo,
                     onClick = onTarefasClick,
                     modifier = Modifier
@@ -226,7 +232,7 @@ fun HomeScreen(
                 )
                 CardResumo(
                     titulo = "Flashcards",
-                    valor = "$flashcardsParaRevisarFake para revisar",
+                    valor = "Em breve",
                     corValor = Verde,
                     onClick = onRevisarClick,
                     modifier = Modifier
@@ -239,8 +245,16 @@ fun HomeScreen(
 
             // Próximas tarefas
             CabecalhoSecao(titulo = "Próximas Tarefas")
-            pendentes.forEach { tarefa ->
-                CardTarefa(tarefa)
+            if (proximas.isEmpty()) {
+                Text(
+                    text = "Nenhuma tarefa pendente.",
+                    fontSize = 13.sp,
+                    color = TextoSuave
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+            proximas.forEach { tarefa ->
+                CardTarefa(tarefa = tarefa, disciplinas = disciplinas)
                 Spacer(Modifier.height(8.dp))
             }
 
@@ -253,16 +267,25 @@ fun HomeScreen(
                 onAcaoClick = onEstatisticasClick
             )
             CardProgresso(
-                concluidas = concluidas,
-                total = tarefasFake.size,
-                minutosEstudados = minutosEstudados
+                concluidas = resumo.concluidas,
+                total = resumo.total,
+                sessoes = resumo.sessoes,
+                minutosEstudados = resumo.minutosEstudados
             )
 
             Spacer(Modifier.height(16.dp))
 
             // Disciplinas em grade de 2 colunas
             CabecalhoSecao(titulo = "Suas Disciplinas")
-            disciplinasFake.chunked(2).forEach { linha ->
+            if (disciplinas.isEmpty()) {
+                Text(
+                    text = "Você ainda não tem disciplinas.",
+                    fontSize = 13.sp,
+                    color = TextoSuave
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+            disciplinas.chunked(2).forEach { linha ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     linha.forEach { disciplina ->
                         CardDisciplina(
@@ -332,8 +355,8 @@ private fun CardResumo(
 }
 
 @Composable
-private fun CardTarefa(tarefa: Tarefa) {
-    val disciplina = disciplinasFake.firstOrNull { it.id == tarefa.disciplinaId }
+private fun CardTarefa(tarefa: Tarefa, disciplinas: List<Disciplina>) {
+    val disciplina = disciplinas.firstOrNull { it.id == tarefa.disciplinaId }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -395,7 +418,12 @@ private fun BadgePrioridade(prioridade: Prioridade) {
 }
 
 @Composable
-private fun CardProgresso(concluidas: Int, total: Int, minutosEstudados: Int) {
+private fun CardProgresso(
+    concluidas: Int,
+    total: Int,
+    sessoes: Int,
+    minutosEstudados: Int
+) {
     val progresso = if (total > 0) concluidas.toFloat() / total else 0f
     val porcentagem = (progresso * 100).roundToInt()
 
@@ -462,8 +490,8 @@ private fun CardProgresso(concluidas: Int, total: Int, minutosEstudados: Int) {
                     .height(IntrinsicSize.Min)
             ) {
                 Estatistica(
-                    valor = "$flashcardsRevisadosFake",
-                    legenda = "Flashcards revisados",
+                    valor = "$sessoes",
+                    legenda = "Sessões na semana",
                     cor = Verde,
                     modifier = Modifier.weight(1f)
                 )
@@ -472,13 +500,6 @@ private fun CardProgresso(concluidas: Int, total: Int, minutosEstudados: Int) {
                     valor = formatarDuracao(minutosEstudados),
                     legenda = "Tempo de estudo",
                     cor = Indigo,
-                    modifier = Modifier.weight(1f)
-                )
-                VerticalDivider(color = Borda)
-                Estatistica(
-                    valor = "$diasSeguidosFake",
-                    legenda = "Dias seguidos",
-                    cor = Laranja,
                     modifier = Modifier.weight(1f)
                 )
             }
